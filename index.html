@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>첫집 구매력 시뮬레이터 v2</title>
+<style>
+:root{
+  --bg:#F2F4F6; --card:#FFFFFF; --card2:#F7F8FA;
+  --ink:#191F28; --ink2:#4E5968; --ink3:#8B95A1; --line:#E5E8EB;
+  --blue:#3182F6; --blue-bg:#EAF2FE; --red:#F04452; --red-bg:#FDEDEE;
+  --shadow:0 1px 3px rgba(25,31,40,.06), 0 4px 14px rgba(25,31,40,.04);
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#101014; --card:#1B1C22; --card2:#24252C;
+    --ink:#ECEEF0; --ink2:#AEB5BD; --ink3:#6E7683; --line:#2C2E37;
+    --blue:#4E93F8; --blue-bg:#1D2B45; --red:#F26D77; --red-bg:#3A2226;
+    --shadow:0 1px 3px rgba(0,0,0,.4);
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Pretendard","Apple SD Gothic Neo","Segoe UI",sans-serif;
+  font-size:14.5px; line-height:1.55; word-break:keep-all;
+  padding:20px 16px 60px;
+}
+.wrap{max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:14px}
+h1{font-size:18px;font-weight:800;letter-spacing:-.3px;padding:4px 2px 0}
+.sub{font-size:12.5px;color:var(--ink3);padding:0 2px 6px;line-height:1.6}
+.card{background:var(--card);border-radius:18px;box-shadow:var(--shadow);padding:20px}
+.card h2{font-size:15px;font-weight:700;letter-spacing:-.2px;margin-bottom:12px}
+.seglabel{font-size:12px;color:var(--ink3);margin:0 2px 5px}
+.seg{display:flex;background:var(--card2);border-radius:12px;padding:3px;gap:3px;margin-bottom:14px}
+.seg button{
+  flex:1;border:none;background:none;border-radius:9px;padding:8px 10px;
+  font-size:13px;font-weight:600;color:var(--ink3);cursor:pointer;font-family:inherit;
+}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(25,31,40,.12)}
+.row{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.row label{font-size:13.5px;color:var(--ink2);min-width:148px}
+.row .val{font-size:14px;font-weight:700;min-width:88px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;accent-color:var(--blue)}
+.pathgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:16px}
+.pathgrid button{
+  font:inherit;font-size:13px;font-weight:600;color:var(--ink);
+  background:var(--card2);border:2px solid transparent;border-radius:12px;
+  padding:11px 6px;cursor:pointer;text-align:center;line-height:1.45;
+}
+.pathgrid button small{display:block;font-size:11.5px;font-weight:500;color:var(--ink3)}
+.pathgrid button.on{border-color:var(--blue);background:var(--blue-bg)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.stat{background:var(--card2);border-radius:12px;padding:12px 14px}
+.stat .l{font-size:11.5px;color:var(--ink3)}
+.stat .v{font-size:20px;font-weight:800;margin-top:2px;letter-spacing:-.4px;font-variant-numeric:tabular-nums}
+#note{border-radius:12px;padding:11px 14px;font-size:13px;line-height:1.6;margin-bottom:4px}
+#note.ok{background:var(--blue-bg);color:var(--blue)}
+#note.bad{background:var(--red-bg);color:var(--red)}
+.barrow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.barrow .n{font-size:13px;color:var(--ink2);min-width:110px}
+.barrow .tr{flex:1;background:var(--card2);border-radius:5px;height:22px;overflow:hidden}
+.barrow .fill{height:100%;border-radius:5px;background:var(--line)}
+.barrow .fill.sel{background:var(--blue)}
+.barrow .fill.no{background:var(--red);opacity:.55}
+.barrow .amt{font-size:13px;font-weight:700;min-width:88px;text-align:right;font-variant-numeric:tabular-nums}
+.barrow .amt.no{color:var(--red)}
+.foot{font-size:11.5px;color:var(--ink3);line-height:1.8;padding:0 4px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>첫집 구매력 시뮬레이터 <span style="font-size:12px;color:var(--ink3);font-weight:600">v2</span></h1>
+  <div class="sub">2026년 정책 기준 (6.27 · 10.15 대책 반영) · 수도권 한정 · 지역·혼인·소득 조건에 따라 경로별 자격과 최대 매매가를 판정합니다.</div>
+
+  <div class="card">
+    <h2>조건</h2>
+    <div class="seglabel">지역</div>
+    <div class="seg" id="reg">
+      <button data-r="0" class="on">수도권 규제지역</button>
+      <button data-r="1">수도권 비규제</button>
+    </div>
+    <div class="seglabel">혼인 상태</div>
+    <div class="seg" id="mar">
+      <button data-m="0" class="on">미혼</button>
+      <button data-m="1">기혼</button>
+      <button data-m="2">기혼 · 출산</button>
+    </div>
+    <div id="dualBlock" style="display:none">
+      <div class="seglabel">소득 형태</div>
+      <div class="seg" id="dual">
+        <button data-d="0" class="on">외벌이</button>
+        <button data-d="1">맞벌이</button>
+      </div>
+    </div>
+    <div class="row">
+      <label id="incLabel">연소득 (본인)</label>
+      <input type="range" min="5000" max="25000" step="500" value="8000" id="inc">
+      <span class="val" id="incOut">8,000만</span>
+    </div>
+    <div class="row" style="margin-bottom:2px">
+      <label>자기자금</label>
+      <input type="range" min="3000" max="50000" step="500" value="10000" id="cap">
+      <span class="val" id="capOut">1억</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>대출 경로</h2>
+    <div class="pathgrid" id="paths">
+      <button data-p="0">은행 일반<small>무주택 · 4.2%</small></button>
+      <button data-p="1" class="on">은행 생애최초<small>소득 무관 · 4.2%</small></button>
+      <button data-p="2">신혼 디딤돌<small>합산 8,500 이하 · 3.0%</small></button>
+      <button data-p="3">신생아 특례<small>1.3억/맞벌이 2억 · 1.8%</small></button>
+      <button data-p="4">청약+주택드림<small>7천/1억 이하 · 2.5%</small></button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="l">최대 매매가</div><div class="v" id="priceOut">—</div></div>
+      <div class="stat"><div class="l">대출액</div><div class="v" id="loanOut">—</div></div>
+      <div class="stat"><div class="l">월 상환액</div><div class="v" id="payOut">—</div></div>
+    </div>
+    <div id="note" class="ok"></div>
+  </div>
+
+  <div class="card">
+    <h2>경로별 판정</h2>
+    <div id="bars"></div>
+  </div>
+
+  <div class="foot">
+    규제지역: 서울 전역 + 경기 12곳(과천, 광명, 성남 분당·수정·중원, 수원 영통·장안·팔달, 안양 동안, 용인 수지, 의왕, 하남 / 2025.10 기준, 지정은 변동 가능).
+    가정: 원리금균등, 은행 트랙 30년·디딤돌 계열 30년·주택드림 40년 만기. 은행 트랙은 DSR 40%에 수도권 스트레스 금리 +3.0%p(10.15 이후) 적용, 주택구입 주담대 6억 한도(시가 15억 이하 기준) 반영.
+    은행 일반: 규제지역 LTV 40% · 비규제 70%. 생애최초: 수도권 전역 LTV 70%(10.15 하향 미적용) + 6개월 내 전입 의무.
+    디딤돌 계열은 정책대출로 자체 한도 적용(신혼 3.2억 / 신생아 4억), LTV 70%, DTI 60%. 신생아 특례는 주택 9억 이하, 특례금리 5년 한시.
+    금리·규제는 2026년 상반기 기준이며 실제 심사 결과와 다를 수 있습니다. 취득세·중개·등기 비용(매매가의 약 1.5~2%)은 별도. 참고용 계산기이며 금융 자문이 아닙니다.
+  </div>
+</div>
+
+<script>
+const PATHS=[
+ {n:'은행 일반',rate:4.2,stress:3.0,ltv:r=>r===0?.40:.70,loanCap:60000,priceCap:0,term:360,dsr:true,
+  elig:(m,inc,d,r)=>({ok:true}),
+  note:r=>r===0
+    ?'무주택자 일반 주담대. 규제지역이라 LTV 40% — 생애최초 대비 30%p 손해. 한도 6억·DSR 40%(스트레스 +3%p).'
+    :'무주택자 일반 주담대. 비규제 수도권은 LTV 70%로 생애최초와 동일 — 이 경우 생애최초 카드를 아껴둘지 판단 여지가 있어요. 한도 6억·DSR 40%(스트레스 +3%p).'},
+ {n:'은행 생애최초',rate:4.2,stress:3.0,ltv:r=>.70,loanCap:60000,priceCap:0,term:360,dsr:true,
+  elig:(m,inc,d,r)=>({ok:true}),
+  note:r=>r===0
+    ?'전 세대원 전 생애 무주택 필요. 규제지역에서도 LTV 70% 유지(10.15 하향 미적용) — 일반 대비 +30%p. 한도 6억·DSR 40%(스트레스 +3%p)·6개월 내 전입 의무.'
+    :'전 세대원 전 생애 무주택 필요. 비규제 수도권에선 일반 무주택과 LTV가 같아(70%) 취득세 감면 등 부수 혜택 차이만 남아요. 한도 6억·DSR 40%(스트레스 +3%p).'},
+ {n:'신혼 디딤돌',rate:3.0,stress:0,ltv:r=>.70,loanCap:32000,priceCap:60000,term:360,dsr:false,
+  elig:(m,inc,d,r)=>m<1?{ok:false,r:'혼인 요건 미충족 (혼인 7년 이내 필요)'}:inc>8500?{ok:false,r:'부부합산 소득 '+inc.toLocaleString('ko-KR')+'만 > 기준 8,500만 — 대출 불가'}:{ok:true},
+  note:r=>'주택 6억·85㎡ 이하, 한도 3.2억, DTI 60%. 정책대출이라 규제/비규제 LTV 동일(70%).'},
+ {n:'신생아 특례',rate:1.8,stress:0,ltv:r=>.70,loanCap:40000,priceCap:90000,term:360,dsr:false,
+  elig:(m,inc,d,r)=>{
+    if(m<2)return{ok:false,r:'출산 요건 미충족 (대출 접수일 기준 2년 내 출산 필요)'};
+    const cap=d===1?20000:13000;
+    if(inc>cap)return{ok:false,r:'부부합산 소득 '+inc.toLocaleString('ko-KR')+'만 > '+(d===1?'맞벌이 기준 2억 (각자 1.3억 이하 필요)':'외벌이 기준 1.3억')+' — 대출 불가'+(d===0&&inc<=20000?'. 맞벌이라면 2억까지 가능하니 소득 형태를 확인하세요':'')};
+    return{ok:true};},
+  note:r=>'주택 9억 이하·한도 4억, LTV 70%. 특례금리 5년 한시(추가 출산 시 자녀당 5년 연장, 최장 15년), 이후 시중금리 수준.'},
+ {n:'청약+주택드림',rate:2.5,stress:0,ltv:r=>.80,loanCap:40000,priceCap:60000,term:480,dsr:false,
+  elig:(m,inc,d,r)=>{const cap=m>=1?10000:7000;return inc>cap?{ok:false,r:(m>=1?'기혼 기준 1억':'미혼 기준 7,000만')+' 초과 ('+inc.toLocaleString('ko-KR')+'만) — 대출 불가'}:{ok:true};},
+  note:r=>'분양 당첨 전제. 주택드림 청약통장 1년·1,000만 이상 납입 필요. 분양가 6억 이하의 80%, 만기 40년.'+(r===0?' 규제지역은 청약 1순위 요건 강화(가입 2년·세대주)와 재당첨 제한에 유의.':'')}
+];
+let pi=1,mar=0,dual=0,reg=0;
+const $=id=>document.getElementById(id);
+const man=v=>{v=Math.round(v);if(v>=10000){const e=Math.floor(v/10000),mm=v%10000;return e+'억'+(mm?' '+mm.toLocaleString('ko-KR')+'만':'');}return v.toLocaleString('ko-KR')+'만';};
+const annuity=(r,n)=>(1-Math.pow(1+r,-n))/r;
+function maxLoan(p,inc){
+  let c=p.loanCap;
+  if(p.dsr){const rs=(p.rate+p.stress)/100/12;c=Math.min(c,inc*0.4/12*annuity(rs,p.term));}
+  return c;
+}
+function maxPrice(p,C,inc){
+  const ltv=p.ltv(reg);
+  const L=maxLoan(p,inc);
+  let P=C/(1-ltv);
+  if(P*ltv>L)P=C+L;
+  if(p.priceCap)P=Math.min(P,p.priceCap);
+  return P;
+}
+function calc(){
+  const C=+$('cap').value,inc=+$('inc').value,p=PATHS[pi];
+  $('capOut').textContent=man(C);
+  $('incOut').textContent=man(inc);
+  $('incLabel').textContent=mar>=1?(dual===1?'연소득 (부부합산 · 맞벌이)':'연소득 (부부합산 · 외벌이)'):'연소득 (본인)';
+  $('dualBlock').style.display=mar>=1?'':'none';
+  const e=p.elig(mar,inc,dual,reg);
+  const nt=$('note');
+  if(e.ok){
+    const ltv=p.ltv(reg);
+    const P=maxPrice(p,C,inc);
+    const L=Math.max(Math.min(P-C,maxLoan(p,inc),P*ltv),0);
+    const pay=L>0?L/annuity(p.rate/100/12,p.term):0;
+    $('priceOut').textContent=man(P);
+    $('loanOut').textContent=man(L);
+    $('payOut').textContent=Math.round(pay)+'만';
+    let msg=p.note(reg);
+    if(p.dsr)msg+=' 이 소득의 DSR 한도 약 '+man(Math.round(maxLoan(p,inc)))+'.';
+    if(pi===3&&P>=p.priceCap)msg+=' 지금 설정에선 주택가격 9억 상한에 도달했어요.';
+    nt.className='ok';nt.textContent=msg;
+  }else{
+    $('priceOut').textContent='—';
+    $('loanOut').textContent='불가';
+    $('payOut').textContent='—';
+    nt.className='bad';nt.textContent='이 경로는 지금 조건으로 이용할 수 없어요: '+e.r;
+  }
+  const vals=PATHS.map(q=>q.elig(mar,inc,dual,reg).ok?maxPrice(q,C,inc):0);
+  const maxAll=Math.max(...vals,1);
+  let bars='';
+  PATHS.forEach((q,i)=>{
+    const ok=q.elig(mar,inc,dual,reg).ok;
+    const wd=ok?Math.max(Math.round(vals[i]/maxAll*100),4):4;
+    bars+='<div class="barrow" style="opacity:'+(ok?1:.6)+'">'
+      +'<span class="n">'+q.n+'</span>'
+      +'<div class="tr"><div class="fill '+(ok?(i===pi?'sel':''):'no')+'" style="width:'+wd+'%"></div></div>'
+      +'<span class="amt'+(ok?'':' no')+'">'+(ok?man(vals[i]):'대출 불가')+'</span></div>';
+  });
+  $('bars').innerHTML=bars;
+  document.querySelectorAll('#paths button').forEach((b,i)=>b.classList.toggle('on',i===pi));
+  document.querySelectorAll('#mar button').forEach((b,i)=>b.classList.toggle('on',i===mar));
+  document.querySelectorAll('#dual button').forEach((b,i)=>b.classList.toggle('on',i===dual));
+  document.querySelectorAll('#reg button').forEach((b,i)=>b.classList.toggle('on',i===reg));
+}
+$('cap').addEventListener('input',calc);
+$('inc').addEventListener('input',calc);
+document.querySelectorAll('#paths button').forEach(b=>b.addEventListener('click',()=>{pi=+b.dataset.p;calc();}));
+document.querySelectorAll('#mar button').forEach(b=>b.addEventListener('click',()=>{mar=+b.dataset.m;if(mar===0)dual=0;calc();}));
+document.querySelectorAll('#dual button').forEach(b=>b.addEventListener('click',()=>{dual=+b.dataset.d;calc();}));
+document.querySelectorAll('#reg button').forEach(b=>b.addEventListener('click',()=>{reg=+b.dataset.r;calc();}));
+calc();
+</script>
+</body>
+</html>
